@@ -8,7 +8,7 @@ snapshot; flags shift between versions, so run `lighthouse --help` (and
 lighthouse <url> [<url> ...] <options>
 ```
 
-Snapshot taken from Lighthouse **13.6.0**. Passing several URLs (or `--url-file`)
+Snapshot taken from Lighthouse **13.8.0** (the flag set is unchanged since 13.6.0). Passing several URLs (or `--url-file`)
 audits them in one run, reusing one Chrome. With multiple URLs, `--output-path` must
 be an **existing directory**, a failed URL is logged and skipped unless `--fail-fast`
 is set, and `-G`/`-A` can't be used.
@@ -31,9 +31,9 @@ is set, and `-G`/`-A` can't be used.
 | `--additional-trace-categories` | string | Extra trace categories to capture (comma-delimited) |
 | `--config-path` | string | Path to a config JSON (custom audits/categories). Overrides `--preset` |
 | `--preset` | `perf` \| `experimental` \| `desktop` | Built-in config. Ignored if `--config-path` is set |
-| `--chrome-flags` | string ("") | Space-delimited flags passed to Chrome (e.g. `"--headless=new --no-sandbox"`). `CHROME_PATH` env var selects the binary |
+| `--chrome-flags` | string ("") | Space-delimited flags passed to Chrome (e.g. `"--headless=new --no-sandbox"`). `CHROME_PATH` env var selects the binary. In containers add `--disable-dev-shm-usage`: since 13.7 the CLI warns on Linux when `/dev/shm` is small (Docker's default is 64 MB) and the flag is missing |
 | `--port` | number (0) | DevTools protocol port; `0` = random |
-| `--hostname` | string (localhost) | DevTools protocol hostname |
+| `--hostname` | string (127.0.0.1) | DevTools protocol hostname |
 | `--form-factor` | `mobile` \| `desktop` | How metrics are scored + whether mobile-only audits run. For desktop prefer `--preset=desktop` |
 | `--screenEmulation` | object | Screen emulation. `--screenEmulation.disabled`, or set all four individually: `--screenEmulation.mobile --screenEmulation.width=360 --screenEmulation.height=640 --screenEmulation.deviceScaleFactor=2` |
 | `--emulatedUserAgent` | string | Override the emulated user-agent (`--no-emulated-user-agent` to disable) |
@@ -74,7 +74,7 @@ is set, and `-G`/`-A` can't be used.
 | `--throttling.downloadThroughputKbps` | number | Emulated download throughput |
 | `--throttling.uploadThroughputKbps` | number | Emulated upload throughput |
 | `--throttling.cpuSlowdownMultiplier` | number | Simulated + emulated CPU throttling |
-| `--extra-headers` | string \| path | HTTP headers/cookies to send: stringified JSON or a path to a `.json` file (auth, feature flags) |
+| `--extra-headers` | string \| path | HTTP headers/cookies to send: stringified JSON or a path to a `.json` file (auth, feature flags). Since 13.8 the values are `[REDACTED]` in the report's `configSettings` |
 | `--precomputed-lantern-data-path` | string | Read Lantern simulation data from this file (overrides observed RTT/latency) |
 | `--lantern-data-output-path` | string | Write Lantern simulation data for reuse with `--precomputed-lantern-data-path` |
 
@@ -111,6 +111,9 @@ lighthouse <url> --chrome-flags="--window-size=412,660"
 
 # Headless + quiet
 lighthouse <url> --quiet --chrome-flags="--headless"
+
+# Headless inside a Docker/CI container
+lighthouse <url> --quiet --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage"
 
 # Send headers/cookies (inline JSON or a file)
 lighthouse <url> --extra-headers "{\"Cookie\":\"monster=blue\", \"x-men\":\"wolverine\"}"

@@ -8,15 +8,26 @@ Gate builds on Lighthouse scores and budgets with [Lighthouse CI (`@lhci/cli`)](
 npm install --save-dev @lhci/cli
 ```
 
-> **Bundled Lighthouse version:** `@lhci/cli` **0.16.0+** runs **Lighthouse 13.6**
-> internally (and needs Node 22.19+), the same major version as `npx lighthouse`. Its
-> reports include the v13 Insight audits (`*-insight`), its `lighthouse:recommended`
-> presets target them, and assertions that use replaced legacy audit IDs are mapped
-> to the IDs that replaced them. **0.15.x and older run Lighthouse 12.x**, with no
-> Insight audits. When you upgrade from 0.15.x, re-check every audit-level assertion.
-> Metric, category-score, and `resource-summary` assertions carry over unchanged.
-> Check `lighthouseVersion` in an LHCI report to confirm which version you're
-> asserting against.
+> **Bundled Lighthouse version:** each `@lhci/cli` release pins its own Lighthouse
+> (and needs Node 22.19+):
+>
+> | `@lhci/cli` | Runs Lighthouse |
+> |-------------|-----------------|
+> | **0.17.0** (Dec 2026) | **13.8.0** |
+> | 0.16.x | 13.6 |
+> | 0.15.x and older | 12.x (no Insight audits) |
+>
+> 0.16+ reports include the v13 Insight audits (`*-insight`), its
+> `lighthouse:recommended` presets target them, and assertions that use replaced
+> legacy audit IDs are mapped to the IDs that replaced them. When you upgrade from
+> 0.15.x, re-check every audit-level assertion. Metric, category-score, and
+> `resource-summary` assertions carry over unchanged.
+>
+> **Upgrading 0.16 → 0.17:** audit IDs are unchanged apart from one new informative
+> audit (`frame-title-unique`), but Lighthouse 13.7 changed how simulated LCP is
+> modeled. Expect LCP and Performance values to move a little. Before you tighten LCP
+> thresholds, re-baseline on `main` with the new version. Check `lighthouseVersion`
+> in an LHCI report to confirm which version you're asserting against.
 
 ## Configure — `lighthouserc.js`
 
@@ -30,6 +41,8 @@ module.exports = {
       // ...or let LHCI start your server and wait for it:
       // startServerCommand: 'npm run start',
       // startServerReadyPattern: 'ready on',
+      // In Docker/CI containers, avoid Chrome crashes from a small /dev/shm:
+      // settings: { chromeFlags: '--no-sandbox --disable-dev-shm-usage' },
     },
     assert: {
       preset: 'lighthouse:recommended',
@@ -96,7 +109,7 @@ jobs:
       - run: npm run build --if-present
       - name: Run Lighthouse CI
         run: |
-          npm install -g @lhci/cli@0.16.x
+          npm install -g @lhci/cli@0.17.x
           lhci autorun
         env:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
@@ -106,7 +119,7 @@ Alternative: the maintained [`treosh/lighthouse-ci-action`](https://github.com/t
 
 ## Tips
 
-- **Pin `@lhci/cli`** (which pins its bundled Lighthouse: 13.6 as of 0.16.x) so audit IDs and weights don't shift mid-stream and break assertions. When an LHCI release moves to a new Lighthouse version, re-check every audit-level assertion.
+- **Pin `@lhci/cli`** (which pins its bundled Lighthouse: 13.8.0 as of 0.17.0) so audit IDs and weights don't shift mid-stream and break assertions. When an LHCI release moves to a new Lighthouse version, re-check every audit-level assertion.
 - **Test a built/production bundle**, not the dev server — dev builds are unminified and unrepresentative.
 - **Start `warn`, graduate to `error`.** Begin with warnings to learn your real variance, then tighten the ones that matter to `error`.
 - **Assert on metrics, not just category scores**, for stable regression gates — `largest-contentful-paint`'s `maxNumericValue` is far less noisy than the rolled-up `categories:performance` score.

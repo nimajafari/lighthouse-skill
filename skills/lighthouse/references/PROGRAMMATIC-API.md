@@ -75,6 +75,19 @@ await browser.disconnect();
 await chrome.kill();
 ```
 
+### WebMCP tools in a user flow (13.8+)
+
+Since Lighthouse 13.8, snapshots run `webmcp-registered-tools` and
+`webmcp-form-coverage`. Use a snapshot to check WebMCP tools that a page registers
+only after an interaction, such as opening a dialog or logging in. A cold navigation
+can't see them. `webmcp-schema-validity` still runs only in navigation mode.
+
+```js
+await flow.navigate('https://example.com/app');
+await page.click('#open-assistant');                   // UI that registers tools
+await flow.snapshot({ name: 'Assistant open', onlyCategories: ['agentic-browsing'] });
+```
+
 ## Bulk runs
 
 ```js
@@ -104,6 +117,21 @@ console.table(results);
 ## Authenticated pages
 
 Launch with Puppeteer, log in, then hand the page/port to Lighthouse — or set extra headers / cookies via `extraHeaders` in the Puppeteer page before running the flow above.
+
+Since 13.8, `extraHeaders` values are written as `[REDACTED]` in `lhr.configSettings`.
+Reports from older versions contain the raw `Cookie` / `Authorization` values, so
+don't upload or share them.
+
+## Containers
+
+On Linux containers (Docker, most CI runners), `/dev/shm` is often 64 MB, and Chrome
+can crash or time out. Launch with:
+
+```js
+const chrome = await chromeLauncher.launch({
+  chromeFlags: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage'],
+});
+```
 
 ## See also
 

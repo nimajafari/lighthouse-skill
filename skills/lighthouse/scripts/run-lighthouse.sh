@@ -2,6 +2,10 @@
 # Run Lighthouse N times, take the median run, emit compact JSON.
 # stderr = human logs, stdout = structured JSON (category scores + failing audits).
 # Full Lighthouse reports are large; this keeps only what an agent needs to act.
+#
+# Dependencies: jq, Node.js 22.19+ (npx), and a local Chrome/Chromium (CHROME_PATH to override).
+# Env: LIGHTHOUSE_VERSION=13.8.0 pins the Lighthouse version npx runs (default: whatever
+#      npx resolves: a local/global install, else the latest from npm).
 set -euo pipefail
 
 CATEGORIES_DEFAULT="performance,accessibility,seo,best-practices,agentic-browsing"
@@ -38,16 +42,24 @@ case "$RUNS" in
   ''|*[!0-9]*) fail "invalid_input" "runs must be a positive integer" "e.g. $0 $URL 3" ;;
 esac
 
+if [ -n "${LIGHTHOUSE_VERSION:-}" ]; then
+  LH_PKG="lighthouse@${LIGHTHOUSE_VERSION}"
+else
+  LH_PKG="lighthouse"
+fi
+
 TMPDIR_RUN="$(mktemp -d)"
 
-echo "Running Lighthouse $RUNS time(s) against $URL ..." >&2
+echo "Running $LH_PKG $RUNS time(s) against $URL ..." >&2
 declare -a SCORE_FILE_PAIRS=()
 for i in $(seq 1 "$RUNS"); do
   out="$TMPDIR_RUN/run-$i.json"
   echo "  run $i/$RUNS ..." >&2
-  if ! npx --yes lighthouse "$URL" \
+  # --disable-dev-shm-usage avoids Chrome crashes/PROTOCOL_TIMEOUT in containers with a
+  # small /dev/shm (Lighthouse 13.7+ warns about this); harmless elsewhere.
+  if ! npx --yes "$LH_PKG" "$URL" \
         --quiet \
-        --chrome-flags="--headless=new --no-sandbox" \
+        --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
         --only-categories="$CATEGORIES" \
         --output=json --output-path="$out" >/dev/null 2>>"$TMPDIR_RUN/lh.log"; then
     echo "  run $i failed (see log below)" >&2
@@ -90,5 +102,6 @@ jq -n \
            | select(.value.score != null and .value.score < 0.9)
            | { id: .key, score: .value.score, displayValue: (.value.displayValue // "") } ]
          | sort_by(.score)
-       )
+       ),
+       runWarnings: ($r.runWarnings // [])
      }'

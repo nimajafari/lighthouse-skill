@@ -4,7 +4,7 @@ description: Run Google Lighthouse to measure and verify web quality — perform
 license: MIT
 metadata:
   author: nimajafari
-  version: "0.2"
+  version: "0.3"
 ---
 
 # Lighthouse
@@ -44,6 +44,13 @@ lighthouse https://example.com --view    # basic run; --view opens the HTML repo
 Lighthouse auto-detects an installed Chrome; point it at a specific binary with the
 `CHROME_PATH` environment variable.
 
+> **Which Lighthouse is running?** The npm CLI, Lighthouse CI, the Chrome DevTools
+> panel, and PageSpeed Insights each ship their own Lighthouse and update on different
+> schedules. Upstream expects the 13.7/13.8 releases to reach DevTools in Chrome 161,
+> and PageSpeed Insights a couple of weeks after each npm release. Before you compare
+> scores from two sources, check `lighthouseVersion` in each report (the version
+> appears in the HTML report footer).
+
 For a quick one-off without a global install, `npx lighthouse <url>` also works — the
 published CLI bin supports it, though the official docs only cover the global install.
 
@@ -59,12 +66,15 @@ npx lighthouse https://example.com \
 
 ### The wrapper script (recommended)
 
-`scripts/run-lighthouse.sh` wraps the CLI, runs N times, picks the **median** run (Lighthouse's own guidance for reducing variance), and prints compact JSON to stdout — category scores plus the failing audits only. Human logs go to stderr.
+`scripts/run-lighthouse.sh` wraps the CLI, runs N times, picks the **median** run (Lighthouse's own guidance for reducing variance), and prints compact JSON to stdout: category scores, the failing audits, and any `runWarnings` (for example, a page that redirected or loaded too slowly). Human logs go to stderr.
 
 ```bash
 # Usage: run-lighthouse.sh <url> [runs] [categories]
 skills/lighthouse/scripts/run-lighthouse.sh https://example.com 3
 skills/lighthouse/scripts/run-lighthouse.sh http://localhost:3000 5 performance,accessibility
+
+# Pin the Lighthouse version (recommended when comparing runs over time)
+LIGHTHOUSE_VERSION=13.8.0 skills/lighthouse/scripts/run-lighthouse.sh https://example.com 3
 ```
 
 Example output:
@@ -74,12 +84,13 @@ Example output:
   "success": true,
   "url": "https://example.com",
   "runs": 3,
-  "lighthouseVersion": "13.x",
+  "lighthouseVersion": "13.8.0",
   "scores": { "performance": 78, "accessibility": 95, "seo": 92, "best-practices": 96, "agentic-browsing": 100 },
   "failingAudits": [
     { "id": "largest-contentful-paint", "score": 0.4, "displayValue": "4.2 s" },
     { "id": "unused-javascript", "score": 0.3, "displayValue": "Potential savings of 180 KiB" }
-  ]
+  ],
+  "runWarnings": []
 }
 ```
 
@@ -92,9 +103,9 @@ Example output:
 | `--only-categories=…` | Limit to any of `performance,accessibility,seo,best-practices,agentic-browsing` |
 | `--url-file=<path>` | Audit every URL in a newline-delimited file in one run (add `--fail-fast` to stop on the first failure) |
 | `--preset=perf\|experimental\|desktop` | Built-in config; `desktop` switches to desktop form-factor + throttling (default is **mobile**: emulated mid-tier phone + slow 4G) |
-| `--chrome-flags="--headless=new"` | Run headless (CI/servers); add `--no-sandbox` in containers |
+| `--chrome-flags="--headless=new"` | Run headless (CI/servers). In Docker/CI containers add `--no-sandbox --disable-dev-shm-usage`; since v13.7 the CLI warns when `/dev/shm` is small and that flag is missing, because Chrome can otherwise crash or hang with `PROTOCOL_TIMEOUT` |
 | `--throttling-method=simulate\|devtools\|provided` | How to throttle (`simulate` is default lab throttling; `provided` = no throttling) |
-| `--extra-headers '{"Cookie":"…"}'` | Send headers/cookies (auth, feature flags) |
+| `--extra-headers '{"Cookie":"…"}'` | Send headers/cookies (auth, feature flags). Since v13.8 the values are written as `[REDACTED]` in the report's `configSettings`; older versions write them in plain text, so don't share those reports |
 | `--blocked-url-patterns="…"` | Block requests (e.g. measure a page minus third parties) |
 | `--save-assets` | Also write the trace + screenshots to disk (debugging) |
 | `--quiet` | Suppress progress logging |
@@ -163,11 +174,34 @@ Lighthouse is a **lab** tool: one synthetic load, on emulated hardware, with sim
 
 Since v13 (Oct 2025+), Lighthouse [migrated Performance to **Insight Audits**](https://developer.chrome.com/blog/moving-lighthouse-to-insights). Several legacy per-opportunity audit IDs were merged or removed (e.g. CLS-related audits → `cls-culprits-insight`, image audits → `image-delivery-insight`). The *advice* is unchanged; only audit IDs and report grouping moved. When parsing older reports, treat them as a superset, not a contradiction. Pin a Lighthouse version in CI so audit IDs you assert on stay stable.
 
-> **Lighthouse CI bundles its own Lighthouse.** `@lhci/cli` 0.16.0+ runs
-> **Lighthouse 13.6**, so `lhci autorun` reports v13 `*-insight` audits. Older 0.15.x
-> releases run **Lighthouse 12.x** and report v12 audit IDs. Write LHCI assertions
-> against the version LHCI actually runs (check `lighthouseVersion` in its reports).
-> See [references/CI.md](references/CI.md).
+> **Lighthouse CI bundles its own Lighthouse.** `@lhci/cli` **0.17.0** runs
+> **Lighthouse 13.8.0**; 0.16.x runs 13.6. Both report v13 `*-insight` audits. Older
+> 0.15.x releases run **Lighthouse 12.x** and report v12 audit IDs. Write LHCI
+> assertions against the version LHCI actually runs (check `lighthouseVersion` in its
+> reports). See [references/CI.md](references/CI.md).
+
+## What changed in 13.7 and 13.8
+
+The CLI flags, Performance weights, and category membership did **not** change
+between 13.6 and 13.8. What changed:
+
+- **Simulated LCP can shift (13.7).** Lantern, the simulator behind the default
+  `--throttling-method=simulate`, now models image LCP along its critical request
+  path, and the LCP breakdown uses Lantern timings. LCP values and Performance scores
+  can move with no change to the site. When you upgrade, re-baseline before you
+  compare against older runs or tighten LCP thresholds.
+- **New audit `frame-title-unique` (13.8)**, in Accessibility. It flags frames that
+  share a title but may have different purposes. It is informative (weight 0, for
+  manual review), so it doesn't change the score.
+- **Header values are redacted (13.8).** `--extra-headers` / `extraHeaders` values
+  appear as `[REDACTED]` in `lhr.configSettings`.
+- **`/dev/shm` warning (13.7).** See `--chrome-flags` above.
+- **Agentic and SEO fixes.** `llms-txt` now fails when `/llms.txt` returns an HTML
+  page (for example a single-page-app fallback or a bot-protection challenge). `robots-txt` accepts the `agentmap`
+  (13.7) and `schemamap` (13.8) directives. WebMCP audits run in user-flow snapshots
+  (see below).
+- **Faster runs (13.8).** Lighthouse now runs only the axe rules that the configured
+  audits need, and it waits less for page idle and fetches source maps only once.
 
 ## Agentic Browsing category (v13.6+)
 
@@ -185,6 +219,11 @@ to change*, so treat its audit IDs as unstable and don't hard-gate CI on it yet.
 | `webmcp-schema-validity` | Registered WebMCP tool schemas are valid |
 | `cumulative-layout-shift` | Layout stability (shared with Performance — shifting UI breaks agent clicks) |
 
+**In user flows (13.8+),** `webmcp-registered-tools` and `webmcp-form-coverage` also
+run in `flow.snapshot()`. Use this for tools that register only after an interaction,
+such as opening a dialog or logging in. `webmcp-schema-validity` still runs only during
+a navigation. See [references/PROGRAMMATIC-API.md](references/PROGRAMMATIC-API.md).
+
 Most of these are **not applicable** (`score: null`) on a page with no `llms.txt`,
 ARD manifest, or WebMCP tools. They are excluded from the score, not failed. The HTML
 report shows this category as a fraction of passed audits; in JSON its `score` is
@@ -193,15 +232,15 @@ skill; for the rest, see [the agentic web guide](https://goo.gle/lighthouse-agen
 
 ## How the Performance score is built
 
-The Performance score is a weighted blend of lab metrics (weights shift between versions). As of recent versions, the heavy hitters are roughly:
+The Performance score is a weighted blend of lab metrics. Weights can shift between versions; these are the weights in 13.x, unchanged through 13.8:
 
-| Metric | Approx. weight |
+| Metric | Weight |
 |--------|----------------|
-| Total Blocking Time (TBT) | ~30% |
-| Largest Contentful Paint (LCP) | ~25% |
-| Cumulative Layout Shift (CLS) | ~25% |
-| First Contentful Paint (FCP) | ~10% |
-| Speed Index | ~10% |
+| Total Blocking Time (TBT) | 30% |
+| Largest Contentful Paint (LCP) | 25% |
+| Cumulative Layout Shift (CLS) | 25% |
+| First Contentful Paint (FCP) | 10% |
+| Speed Index | 10% |
 
 Because TBT/LCP/CLS dominate, fixing those moves the score most. Use the [Lighthouse Scoring Calculator](https://googlechrome.github.io/lighthouse/scorecalc/) to see exactly how a metric change maps to points.
 
