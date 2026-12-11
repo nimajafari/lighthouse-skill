@@ -261,7 +261,10 @@ Kept in references to stay focused:
 | Best Practices | a security / best-practices skill |
 | Agentic Browsing | an accessibility skill (for the a11y tree) + the [agentic web guide](https://goo.gle/lighthouse-agentic-web) |
 
-Pair this skill with [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) for the fix side of the loop.
+For the fix side of the loop, pair this skill with:
+
+- [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills): fix skills for performance, Core Web Vitals, accessibility, SEO, and best practices.
+- [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance): curated guides on modern web platform features and browser compatibility. When a fix touches HTML, CSS, or client-side JavaScript, look up the native approach before adding a library or polyfill. Without installing it, run `npx modern-web-guidance@latest search "<topic>"`.
 
 ## References
 

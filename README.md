@@ -120,7 +120,10 @@ Measure my homepage, then re-measure after the change to confirm it improved
 
 ## Related
 
-Pair with [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) for the *fix* side — performance, Core Web Vitals, accessibility, SEO, and best-practices skills that address what Lighthouse flags.
+Pair with these for the *fix* side:
+
+- [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills): performance, Core Web Vitals, accessibility, SEO, and best-practices skills that address what Lighthouse flags.
+- [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance): curated guides on modern web platform features and browser compatibility, from the Chrome, Edge, Firefox, and MDN teams. It steers the agent toward native solutions instead of legacy patterns and heavy JavaScript.
 
 ## License
 
