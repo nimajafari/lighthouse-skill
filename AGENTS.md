@@ -12,6 +12,7 @@ A single [Agent Skill](https://agentskills.io/specification) that teaches an age
 lighthouse-skill/
 ├── README.md
 ├── LICENSE
+├── assets/banner.png          # README banner (1280×640)
 ├── .claude-plugin/            # Claude Code plugin + marketplace manifests
 ├── .antigravity-plugin/       # Antigravity plugin manifest (agy plugin install)
 ├── .cursor-plugin/            # Cursor plugin manifest

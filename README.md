@@ -2,6 +2,8 @@
 
 [![Latest release](https://img.shields.io/github/v/release/nimajafari/lighthouse-skill)](https://github.com/nimajafari/lighthouse-skill/releases/latest)
 
+![Suggesting a fix is easy. Proving it worked is the skill. A Lighthouse skill that teaches AI coding agents to measure, fix and re-measure performance in four steps: run several times and keep the median, read the scores and failing audits, fix what is actually failing, and re-run to prove the numbers moved.](assets/banner.png)
+
 An [Agent Skill](https://agentskills.io/) for running [Google Lighthouse](https://github.com/GoogleChrome/lighthouse) from your coding agent — to **measure** web quality and **verify** that fixes actually moved the numbers.
 
 Most quality guidance tells an agent *what good looks like*. This skill closes the loop: it teaches the agent to actually run Lighthouse, read the scores, set budgets, gate CI, and re-measure after a change.
