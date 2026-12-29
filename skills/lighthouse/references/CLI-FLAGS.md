@@ -31,7 +31,7 @@ is set, and `-G`/`-A` can't be used.
 | `--additional-trace-categories` | string | Extra trace categories to capture (comma-delimited) |
 | `--config-path` | string | Path to a config JSON (custom audits/categories). Overrides `--preset` |
 | `--preset` | `perf` \| `experimental` \| `desktop` | Built-in config. Ignored if `--config-path` is set |
-| `--chrome-flags` | string ("") | Space-delimited flags passed to Chrome (e.g. `"--headless=new --no-sandbox"`). `CHROME_PATH` env var selects the binary. In containers add `--disable-dev-shm-usage`: since 13.7 the CLI warns on Linux when `/dev/shm` is small (Docker's default is 64 MB) and the flag is missing |
+| `--chrome-flags` | string ("") | Space-delimited flags passed to Chrome (e.g. `"--headless=new --window-size=412,660"`). `CHROME_PATH` env var selects the binary. In containers add `--no-sandbox --disable-dev-shm-usage`: since 13.7 the CLI warns on Linux when `/dev/shm` is small (Docker's default is 64 MB) and the second flag is missing |
 | `--port` | number (0) | DevTools protocol port; `0` = random |
 | `--hostname` | string (127.0.0.1) | DevTools protocol hostname |
 | `--form-factor` | `mobile` \| `desktop` | How metrics are scored + whether mobile-only audits run. For desktop prefer `--preset=desktop` |

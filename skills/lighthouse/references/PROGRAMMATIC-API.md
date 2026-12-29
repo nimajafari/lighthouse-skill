@@ -7,7 +7,7 @@ Drive Lighthouse from JavaScript when you need custom flows: bulk runs, authenti
 ## Install
 
 ```bash
-npm install --save-dev lighthouse chrome-launcher
+npm install --save-dev --save-exact lighthouse@13.9.1 chrome-launcher@1.2.3
 ```
 
 ## Basic run
@@ -125,7 +125,8 @@ don't upload or share them.
 ## Containers
 
 On Linux containers (Docker, most CI runners), `/dev/shm` is often 64 MB, and Chrome
-can crash or time out. Launch with:
+can crash or time out. Launch with these flags, and only there: `--no-sandbox` turns off
+Chrome's sandbox.
 
 ```js
 const chrome = await chromeLauncher.launch({
