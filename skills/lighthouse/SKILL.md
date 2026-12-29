@@ -35,8 +35,8 @@ The Lighthouse readme installs it **globally** (v13 needs Node 22.19+), and it d
 local **Chrome/Chromium** you must have installed:
 
 ```bash
-npm install -g lighthouse
-# or: yarn global add lighthouse
+npm install -g lighthouse@13.9.1
+# or: yarn global add lighthouse@13.9.1
 
 lighthouse https://example.com --view    # basic run; --view opens the HTML report
 ```
@@ -51,13 +51,13 @@ Lighthouse auto-detects an installed Chrome; point it at a specific binary with 
 > scores from two sources, check `lighthouseVersion` in each report (the version
 > appears in the HTML report footer).
 
-For a quick one-off without a global install, `npx lighthouse <url>` also works — the
+For a quick one-off without a global install, `npx lighthouse@13.9.1 <url>` also works — the
 published CLI bin supports it, though the official docs only cover the global install.
 
 **Machine-readable run for an agent** (JSON to a file, quiet, headless):
 
 ```bash
-npx lighthouse https://example.com \
+npx lighthouse@13.9.1 https://example.com \
   --quiet \
   --chrome-flags="--headless=new" \
   --only-categories=performance,accessibility,seo,best-practices \
@@ -73,8 +73,11 @@ npx lighthouse https://example.com \
 skills/lighthouse/scripts/run-lighthouse.sh https://example.com 3
 skills/lighthouse/scripts/run-lighthouse.sh http://localhost:3000 5 performance,accessibility
 
-# Pin the Lighthouse version (recommended when comparing runs over time)
+# The script runs a pinned Lighthouse version (13.9.1). To run another one:
 LIGHTHOUSE_VERSION=13.8.0 skills/lighthouse/scripts/run-lighthouse.sh https://example.com 3
+
+# Only in a container or as root, where Chrome can't start with its sandbox on:
+LIGHTHOUSE_NO_SANDBOX=1 skills/lighthouse/scripts/run-lighthouse.sh https://example.com 3
 ```
 
 Example output:
@@ -84,7 +87,7 @@ Example output:
   "success": true,
   "url": "https://example.com",
   "runs": 3,
-  "lighthouseVersion": "13.8.0",
+  "lighthouseVersion": "13.9.1",
   "scores": { "performance": 78, "accessibility": 95, "seo": 92, "best-practices": 96, "agentic-browsing": 100 },
   "failingAudits": [
     { "id": "largest-contentful-paint", "score": 0.4, "displayValue": "4.2 s" },
@@ -103,7 +106,7 @@ Example output:
 | `--only-categories=…` | Limit to any of `performance,accessibility,seo,best-practices,agentic-browsing` |
 | `--url-file=<path>` | Audit every URL in a newline-delimited file in one run (add `--fail-fast` to stop on the first failure) |
 | `--preset=perf\|experimental\|desktop` | Built-in config; `desktop` switches to desktop form-factor + throttling (default is **mobile**: emulated mid-tier phone + slow 4G) |
-| `--chrome-flags="--headless=new"` | Run headless (CI/servers). In Docker/CI containers add `--no-sandbox --disable-dev-shm-usage`; since v13.7 the CLI warns when `/dev/shm` is small and that flag is missing, because Chrome can otherwise crash or hang with `PROTOCOL_TIMEOUT` |
+| `--chrome-flags="--headless=new"` | Run headless (CI/servers). In Docker/CI containers add `--no-sandbox --disable-dev-shm-usage` (nowhere else: `--no-sandbox` turns off the protection between a page and your machine); since v13.7 the CLI warns when `/dev/shm` is small and that flag is missing, because Chrome can otherwise crash or hang with `PROTOCOL_TIMEOUT` |
 | `--throttling-method=simulate\|devtools\|provided` | How to throttle (`simulate` is default lab throttling; `provided` = no throttling) |
 | `--extra-headers '{"Cookie":"…"}'` | Send headers/cookies (auth, feature flags). Since v13.8 the values are written as `[REDACTED]` in the report's `configSettings`; older versions write them in plain text, so don't share those reports |
 | `--blocked-url-patterns="…"` | Block requests (e.g. measure a page minus third parties) |
@@ -174,8 +177,8 @@ Lighthouse is a **lab** tool: one synthetic load, on emulated hardware, with sim
 
 Since v13 (Oct 2025+), Lighthouse [migrated Performance to **Insight Audits**](https://developer.chrome.com/blog/moving-lighthouse-to-insights). Several legacy per-opportunity audit IDs were merged or removed (e.g. CLS-related audits → `cls-culprits-insight`, image audits → `image-delivery-insight`). The *advice* is unchanged; only audit IDs and report grouping moved. When parsing older reports, treat them as a superset, not a contradiction. Pin a Lighthouse version in CI so audit IDs you assert on stay stable.
 
-> **Lighthouse CI bundles its own Lighthouse.** `@lhci/cli` **0.17.0** runs
-> **Lighthouse 13.8.0**; 0.16.x runs 13.6. Both report v13 `*-insight` audits. Older
+> **Lighthouse CI bundles its own Lighthouse.** `@lhci/cli` **0.18.0** runs
+> **Lighthouse 13.9.0**; 0.17.0 runs 13.8.0. Both report v13 `*-insight` audits. Older
 > 0.15.x releases run **Lighthouse 12.x** and report v12 audit IDs. Write LHCI
 > assertions against the version LHCI actually runs (check `lighthouseVersion` in its
 > reports). See [references/CI.md](references/CI.md).

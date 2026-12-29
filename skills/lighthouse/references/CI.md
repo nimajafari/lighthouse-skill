@@ -5,7 +5,7 @@ Gate builds on Lighthouse scores and budgets with [Lighthouse CI (`@lhci/cli`)](
 ## Install
 
 ```bash
-npm install --save-dev @lhci/cli
+npm install --save-dev --save-exact @lhci/cli@0.18.0
 ```
 
 > **Bundled Lighthouse version:** each `@lhci/cli` release pins its own Lighthouse
@@ -13,7 +13,8 @@ npm install --save-dev @lhci/cli
 >
 > | `@lhci/cli` | Runs Lighthouse |
 > |-------------|-----------------|
-> | **0.17.0** (Dec 2026) | **13.8.0** |
+> | **0.18.0** (Dec 2026) | **13.9.0** |
+> | 0.17.0 | 13.8.0 |
 > | 0.16.x | 13.6 |
 > | 0.15.x and older | 12.x (no Insight audits) |
 >
@@ -28,6 +29,9 @@ npm install --save-dev @lhci/cli
 > modeled. Expect LCP and Performance values to move a little. Before you tighten LCP
 > thresholds, re-baseline on `main` with the new version. Check `lighthouseVersion`
 > in an LHCI report to confirm which version you're asserting against.
+>
+> **Upgrading 0.17 → 0.18:** Lighthouse 13.9 changed what `link-text`, `unsized-images`,
+> `bootup-time` and `legacy-javascript` flag. Re-check any assertion on those.
 
 ## Configure — `lighthouserc.js`
 
@@ -69,8 +73,11 @@ module.exports = {
 Run locally:
 
 ```bash
-npx lhci autorun
+npx --no lhci autorun   # --no: only run the installed @lhci/cli, never download
 ```
+
+Keep the `--no`: on npm, the name `lhci` is someone else's package, and without `--no`, npx
+would download and run that one when `@lhci/cli` isn't installed.
 
 `autorun` = `collect` → `assert` → `upload`. A failed assertion exits non-zero, failing the build.
 
@@ -109,7 +116,7 @@ jobs:
       - run: npm run build --if-present
       - name: Run Lighthouse CI
         run: |
-          npm install -g @lhci/cli@0.17.x
+          npm install -g @lhci/cli@0.18.0
           lhci autorun
         env:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
@@ -119,7 +126,7 @@ Alternative: the maintained [`treosh/lighthouse-ci-action`](https://github.com/t
 
 ## Tips
 
-- **Pin `@lhci/cli`** (which pins its bundled Lighthouse: 13.8.0 as of 0.17.0) so audit IDs and weights don't shift mid-stream and break assertions. When an LHCI release moves to a new Lighthouse version, re-check every audit-level assertion.
+- **Pin `@lhci/cli`** (which pins its bundled Lighthouse: 13.9.0 as of 0.18.0) so audit IDs and weights don't shift mid-stream and break assertions. When an LHCI release moves to a new Lighthouse version, re-check every audit-level assertion.
 - **Test a built/production bundle**, not the dev server — dev builds are unminified and unrepresentative.
 - **Start `warn`, graduate to `error`.** Begin with warnings to learn your real variance, then tighten the ones that matter to `error`.
 - **Assert on metrics, not just category scores**, for stable regression gates — `largest-contentful-paint`'s `maxNumericValue` is far less noisy than the rolled-up `categories:performance` score.

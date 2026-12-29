@@ -4,8 +4,9 @@
 # Full Lighthouse reports are large; this keeps only what an agent needs to act.
 #
 # Dependencies: jq, Node.js 22.19+ (npx), and a local Chrome/Chromium (CHROME_PATH to override).
-# Env: LIGHTHOUSE_VERSION=13.8.0 pins the Lighthouse version npx runs (default: whatever
-#      npx resolves: a local/global install, else the latest from npm).
+# Env: LIGHTHOUSE_VERSION     the Lighthouse version npx runs (default: the one pinned below).
+#      LIGHTHOUSE_NO_SANDBOX=1 turns Chrome's sandbox off. Only for containers, or when running
+#      as root, where Chrome can't start with it.
 set -euo pipefail
 
 CATEGORIES_DEFAULT="performance,accessibility,seo,best-practices,agentic-browsing"
@@ -42,10 +43,13 @@ case "$RUNS" in
   ''|*[!0-9]*) fail "invalid_input" "runs must be a positive integer" "e.g. $0 $URL 3" ;;
 esac
 
-if [ -n "${LIGHTHOUSE_VERSION:-}" ]; then
-  LH_PKG="lighthouse@${LIGHTHOUSE_VERSION}"
-else
-  LH_PKG="lighthouse"
+LH_PKG="lighthouse@${LIGHTHOUSE_VERSION:-13.9.1}"
+
+# --disable-dev-shm-usage avoids Chrome crashes/PROTOCOL_TIMEOUT in containers with a
+# small /dev/shm (Lighthouse 13.7+ warns about this); harmless elsewhere.
+CHROME_FLAGS="--headless=new --disable-dev-shm-usage"
+if [ "${LIGHTHOUSE_NO_SANDBOX:-}" = 1 ]; then
+  CHROME_FLAGS="$CHROME_FLAGS --no-sandbox"
 fi
 
 TMPDIR_RUN="$(mktemp -d)"
@@ -55,11 +59,9 @@ declare -a SCORE_FILE_PAIRS=()
 for i in $(seq 1 "$RUNS"); do
   out="$TMPDIR_RUN/run-$i.json"
   echo "  run $i/$RUNS ..." >&2
-  # --disable-dev-shm-usage avoids Chrome crashes/PROTOCOL_TIMEOUT in containers with a
-  # small /dev/shm (Lighthouse 13.7+ warns about this); harmless elsewhere.
   if ! npx --yes "$LH_PKG" "$URL" \
         --quiet \
-        --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
+        --chrome-flags="$CHROME_FLAGS" \
         --only-categories="$CATEGORIES" \
         --output=json --output-path="$out" >/dev/null 2>>"$TMPDIR_RUN/lh.log"; then
     echo "  run $i failed (see log below)" >&2
@@ -71,7 +73,7 @@ for i in $(seq 1 "$RUNS"); do
 done
 
 [ "${#SCORE_FILE_PAIRS[@]}" -ge 1 ] || \
-  fail "lighthouse_failed" "No successful Lighthouse runs" "Check the URL is reachable; see Chrome/headless errors: $(tail -3 "$TMPDIR_RUN/lh.log" 2>/dev/null | tr '\n' ' ')"
+  fail "lighthouse_failed" "No successful Lighthouse runs" "Check the URL is reachable. In a container or as root, set LIGHTHOUSE_NO_SANDBOX=1. Chrome/headless errors: $(tail -3 "$TMPDIR_RUN/lh.log" 2>/dev/null | tr '\n' ' ')"
 
 # Pick the median run by performance score (Lighthouse's recommended variance fix).
 sorted=()

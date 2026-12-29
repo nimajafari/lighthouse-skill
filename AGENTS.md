@@ -40,6 +40,7 @@ lighthouse-skill/
 
 - Lighthouse evolves. Audit IDs and metric weights shift between major versions (see the v13 Insight Audits note in SKILL.md). When editing, prefer linking to upstream docs over hardcoding numbers that drift.
 - Keep the lab-vs-field distinction prominent — Lighthouse is a lab tool; INP and real-user data come from the field (CrUX / `web-vitals`).
+- Commands pin `lighthouse`, `chrome-launcher` and `@lhci/cli` to exact versions, so a new release never runs unreviewed. To move a pin, read the release notes, then search the repo for the old number and change every place.
 
 ## Testing changes
 
