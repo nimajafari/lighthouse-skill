@@ -35,6 +35,7 @@ lighthouse-skill/
 - **Descriptions** include trigger phrases so the skill activates on the right prompts.
 - **Code examples** use ❌ bad / ✅ good where it clarifies, and prefer copy-pasteable commands.
 - **Scripts** follow: `#!/bin/bash` + `set -euo pipefail`; human logs to **stderr**, machine-readable JSON to **stdout**; cleanup trap for temp files; document dependencies (`jq`, Node/`npx`).
+- **Version bumps** go through a pull request, never a direct push to `main`. Change `version` in all five plugin manifests. Tag and publish the GitHub release only after the PR is merged.
 
 ## Accuracy notes
 
